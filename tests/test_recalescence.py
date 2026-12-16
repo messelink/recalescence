@@ -64,7 +64,7 @@ async def test_view_not_found(hass: HomeAssistant, hass_client_no_auth) -> None:
     await _setup(hass)
     client = await hass_client_no_auth()
     h = {"X-Frame-Token": TOKEN}
-    assert (await client.get("/api/recalescence/other/current.json", headers=h)).status == 404
+    assert (await client.get("/api/recalescence/other/current.json", headers=h)).status == 401
     assert (await client.get("/api/recalescence/porch/other.json", headers=h)).status == 404
     assert (await client.get("/api/recalescence/porch/current.bin", headers=h)).status == 404
 

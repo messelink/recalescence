@@ -34,8 +34,9 @@ class FrameView(HomeAssistantView):
                 entry = candidate
                 break
         runtime = hass.data.get(DOMAIN, {}).get("entries", {})
+        # Unknown frame and bad token look the same, so frame ids can't be probed.
         if entry is None or entry.entry_id not in runtime:
-            return web.Response(status=404, text="unknown frame")
+            return web.Response(status=401, text="unauthorized")
 
         supplied = request.headers.get(TOKEN_HEADER, "")
         expected = entry.data[CONF_TOKEN]
