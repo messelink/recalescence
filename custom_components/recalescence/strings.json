@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a frame",
+        "description": "Give the frame a name. A token for the frame is generated automatically.",
+        "data": { "name": "Frame name" }
+      }
+    },
+    "error": { "invalid_name": "The name must contain letters or digits." },
+    "abort": { "already_configured": "A frame with this name is already configured." }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Frame options",
+        "data": { "media_folder": "Media folder" },
+        "data_description": { "media_folder": "Folder photos are picked from. Not used yet." }
+      }
+    }
+  }
+}
