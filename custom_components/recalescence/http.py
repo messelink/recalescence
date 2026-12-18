@@ -45,15 +45,14 @@ class FrameView(HomeAssistantView):
         ):
             return web.Response(status=401, text="unauthorized")
 
-        store = runtime[entry.entry_id]
-        store.async_touch()
+        frame = runtime[entry.entry_id]
+        frame.store.async_touch()
 
+        if frame.store.version < 1:
+            return web.Response(status=404, text="no image yet")
         if filename == "current.json":
-            return self.json(
-                {
-                    "version": store.version,
-                    "sha256": store.sha256,
-                    "filename": "current.bin",
-                }
-            )
-        return web.Response(status=404, text="no image yet")
+            return self.json(frame.store.public())
+        data = await frame.async_read_bin()
+        if data is None:
+            return web.Response(status=404, text="no image yet")
+        return web.Response(body=data, content_type="application/octet-stream")
