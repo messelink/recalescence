@@ -14,8 +14,41 @@
     "step": {
       "init": {
         "title": "Frame options",
-        "data": { "media_folder": "Media folder" },
-        "data_description": { "media_folder": "Folder photos are picked from. Not used yet." }
+        "data": {
+          "media_folder": "Photo folder",
+          "rotation_time": "Daily rotation time"
+        },
+        "data_description": {
+          "media_folder": "A media folder (local media or an Immich album) that photos are picked from. JPEG, PNG and WebP are supported.",
+          "rotation_time": "The frame moves to a new photo at this time every day, unless it is pinned."
+        }
+      }
+    },
+    "error": {
+      "cannot_browse": "This folder could not be read.",
+      "no_images": "This folder has no supported images (JPEG, PNG or WebP)."
+    }
+  },
+  "services": {
+    "next": {
+      "name": "Next photo",
+      "description": "Pick and render a new photo for a frame. This also clears the pin.",
+      "fields": {
+        "config_entry_id": { "name": "Frame", "description": "The frame to change." }
+      }
+    },
+    "pin": {
+      "name": "Pin photo",
+      "description": "Keep the current photo: the daily rotation is skipped.",
+      "fields": {
+        "config_entry_id": { "name": "Frame", "description": "The frame to pin." }
+      }
+    },
+    "unpin": {
+      "name": "Unpin photo",
+      "description": "Allow the daily rotation again.",
+      "fields": {
+        "config_entry_id": { "name": "Frame", "description": "The frame to unpin." }
       }
     }
   }

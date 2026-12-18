@@ -52,12 +52,7 @@ async def test_view_auth(hass: HomeAssistant, hass_client_no_auth) -> None:
     assert (await client.get(url, headers={"X-Frame-Token": "nope"})).status == 401
 
     resp = await client.get(url, headers={"X-Frame-Token": TOKEN})
-    assert resp.status == 200
-    assert await resp.json() == {
-        "version": None,
-        "sha256": None,
-        "filename": "current.bin",
-    }
+    assert resp.status == 404
 
 
 async def test_view_not_found(hass: HomeAssistant, hass_client_no_auth) -> None:

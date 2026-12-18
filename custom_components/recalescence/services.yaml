@@ -1,0 +1,21 @@
+next:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: recalescence
+pin:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: recalescence
+unpin:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: recalescence
