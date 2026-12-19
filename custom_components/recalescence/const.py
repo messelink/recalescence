@@ -21,5 +21,5 @@ IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
 MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024
 DOWNLOAD_TIMEOUT = 30
 MAX_CANDIDATES = 5
-FOLDER_BROWSE_DEPTH = 3
+FOLDER_BROWSE_DEPTH = 4  # Immich: source / user / albums / album
 FOLDER_BROWSE_LIMIT = 200

@@ -146,6 +146,33 @@ async def test_list_folders(hass, media) -> None:
     assert FOLDER + "/sub" in folders
 
 
+async def test_list_folders_reaches_immich_albums(hass) -> None:
+    """Immich albums sit four levels down; they are listed but not browsed themselves."""
+
+    def node(cid, title, children=(), expand=True):
+        return SimpleNamespace(media_content_id=cid, title=title, can_expand=expand, children=list(children))
+
+    tree = {
+        None: node(None, "root", [node("ms://immich", "Immich")]),
+        "ms://immich": node("ms://immich", "Immich", [node("ms://immich/u", "User")]),
+        "ms://immich/u": node("ms://immich/u", "User", [node("ms://immich/u/albums", "albums")]),
+        "ms://immich/u/albums": node(
+            "ms://immich/u/albums", "albums", [node("ms://immich/u/albums/frame", "Frame")]
+        ),
+    }
+    browsed: list = []
+
+    async def browse(_hass, content_id):
+        browsed.append(content_id)
+        return tree[content_id]
+
+    with patch.object(source.media_source, "async_browse_media", side_effect=browse):
+        folders = await source.async_list_folders(hass)
+
+    assert folders["ms://immich/u/albums/frame"] == "Immich / User / albums / Frame"
+    assert "ms://immich/u/albums/frame" not in browsed
+
+
 # options flow
 
 
