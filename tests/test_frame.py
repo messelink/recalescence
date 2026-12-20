@@ -173,6 +173,75 @@ async def test_list_folders_reaches_immich_albums(hass) -> None:
     assert "ms://immich/u/albums/frame" not in browsed
 
 
+async def test_list_folders_slow_and_skipped_sources(hass) -> None:
+    """A slow source is cut off at the budget; others still list; radio is skipped."""
+    import asyncio
+
+    def node(cid, title, children=(), expand=True):
+        return SimpleNamespace(media_content_id=cid, title=title, can_expand=expand, children=list(children))
+
+    tree = {
+        None: node(None, "root", [
+            node("media-source://radio_browser", "Radio"),
+            node("ms://slow", "Slow"),
+            node("ms://fast", "Fast"),
+        ]),
+        "ms://fast": node("ms://fast", "Fast", [node("ms://fast/a", "A")]),
+        "ms://fast/a": node("ms://fast/a", "A"),
+        "ms://slow": node("ms://slow", "Slow", [node("ms://slow/b", "B")]),
+    }
+    browsed: list = []
+
+    async def browse(_hass, content_id):
+        browsed.append(content_id)
+        if content_id == "ms://slow/b":
+            await asyncio.sleep(10)
+        return tree[content_id]
+
+    with (
+        patch.object(source.media_source, "async_browse_media", side_effect=browse),
+        patch.object(source, "FOLDER_LIST_BUDGET", 0.2),
+    ):
+        folders = await source.async_list_folders(hass)
+
+    assert folders == {
+        "ms://slow": "Slow",
+        "ms://slow/b": "Slow / B",
+        "ms://fast": "Fast",
+        "ms://fast/a": "Fast / A",
+    }
+    assert "media-source://radio_browser" not in browsed
+
+
+async def test_fetch_immich_http_error_hint(hass) -> None:
+    import aiohttp
+
+    class Resp:
+        def raise_for_status(self):
+            raise aiohttp.ClientResponseError(
+                SimpleNamespace(real_url="http://h/immich/x?authSig=secret"), (), status=404
+            )
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+    session = SimpleNamespace(get=lambda url, **kw: Resp())
+    play = media_source.PlayMedia("/immich/x", "image/jpeg")
+    with (
+        patch.object(media_source, "async_resolve_media", AsyncMock(return_value=play)),
+        patch.object(source, "async_get_clientsession", return_value=session),
+        patch.object(source, "async_process_play_media_url", return_value="http://h/x"),
+        pytest.raises(HomeAssistantError) as exc,
+    ):
+        await source.async_fetch_bytes(hass, "media-source://immich/x")
+    assert "HTTP 404" in str(exc.value)
+    assert "asset.view" in str(exc.value)
+    assert "authSig" not in str(exc.value)
+
+
 # options flow
 
 
@@ -243,7 +312,7 @@ async def test_next_all_bad_raises(hass, media) -> None:
     for n in range(3):
         (media / f"{n}.jpg").write_bytes(b"bad")
     entry = await _setup(hass)
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(HomeAssistantError, match="None of the 3 photos.*Last error"):
         await _call(hass, "next", entry)
     assert _frame(hass, entry).store.version == 0
 

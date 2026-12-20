@@ -22,4 +22,12 @@ MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024
 DOWNLOAD_TIMEOUT = 30
 MAX_CANDIDATES = 5
 FOLDER_BROWSE_DEPTH = 4  # Immich: source / user / albums / album
-FOLDER_BROWSE_LIMIT = 200
+FOLDER_BROWSE_LIMIT = 200  # per media source
+FOLDER_BROWSE_TIMEOUT = 5  # seconds for one browse call
+FOLDER_LIST_BUDGET = 15  # seconds for the whole folder list
+# Media sources that never hold photo folders; browsing them is slow.
+FOLDER_SKIP_SOURCES = (
+    "media-source://radio_browser",
+    "media-source://tts",
+    "media-source://camera",
+)

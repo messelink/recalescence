@@ -108,10 +108,13 @@ class Frame:
                 fresh = [p for p in photos if p.asset_id != s.asset_id] or photos
                 await s.async_save()
             random.shuffle(fresh)
-            for photo in fresh[:MAX_CANDIDATES]:
+            candidates = fresh[:MAX_CANDIDATES]
+            last_err: Exception | None = None
+            for photo in candidates:
                 try:
                     await self._async_render(photo)
                 except Exception as err:  # noqa: BLE001 - try the next candidate
+                    last_err = err
                     _LOGGER.error(
                         "Frame %s: render of %s failed: %s",
                         self.frame_id,
@@ -120,7 +123,10 @@ class Frame:
                     )
                 else:
                     return
-            raise HomeAssistantError("Could not render any candidate photo")
+            raise HomeAssistantError(
+                f"None of the {len(candidates)} photos tried could be rendered."
+                f" Last error: {last_err}"
+            )
 
     async def async_set_pinned(self, pinned: bool) -> None:
         async with self.lock:
