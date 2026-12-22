@@ -403,7 +403,15 @@ async def test_view_serves_bin_and_json(hass, media, hass_client_no_auth) -> Non
     assert len(body) == 960000
 
     meta = await (await client.get(base + "current.json", headers=H)).json()
-    assert set(meta) == {"version", "asset_id", "filename", "pinned", "rendered_at", "sha256"}
+    assert set(meta) == {
+        "version",
+        "asset_id",
+        "filename",
+        "pinned",
+        "rendered_at",
+        "sha256",
+        "interval_min",
+    }
     assert meta["version"] == 1
     assert meta["pinned"] is False
     assert meta["sha256"] == hashlib.sha256(body).hexdigest()

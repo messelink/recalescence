@@ -8,9 +8,17 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, STORAGE_VERSION
+from .const import DEFAULT_INTERVAL_MIN, DOMAIN, STORAGE_VERSION
 
-JSON_KEYS = ("version", "asset_id", "filename", "pinned", "rendered_at", "sha256")
+JSON_KEYS = (
+    "version",
+    "asset_id",
+    "filename",
+    "pinned",
+    "rendered_at",
+    "sha256",
+    "interval_min",
+)
 
 
 class FrameStore:
@@ -28,6 +36,7 @@ class FrameStore:
         self.sha256: str | None = None
         self.history: list[str] = []
         self.last_seen: str | None = None
+        self.interval_min: int = DEFAULT_INTERVAL_MIN
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -39,6 +48,7 @@ class FrameStore:
         self.sha256 = data.get("sha256")
         self.history = list(data.get("history") or [])
         self.last_seen = data.get("last_seen")
+        self.interval_min = int(data.get("interval_min") or DEFAULT_INTERVAL_MIN)
 
     def public(self) -> dict[str, Any]:
         return {k: getattr(self, k) for k in JSON_KEYS}

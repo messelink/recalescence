@@ -12,6 +12,15 @@ STORAGE_VERSION = 1
 CONF_ROTATION_TIME = "rotation_time"
 DEFAULT_ROTATION_TIME = "06:00:00"
 
+DEFAULT_INTERVAL_MIN = 60
+MIN_INTERVAL_MIN = 15
+MAX_INTERVAL_MIN = 1440
+INTERVAL_STEP_MIN = 15
+
+NOT_SEEN_MIN_HOURS = 3
+NOT_SEEN_INTERVALS = 3
+NOT_SEEN_CHECK_MINUTES = 15
+
 CONF_CONFIG_ENTRY_ID = "config_entry_id"
 SERVICE_NEXT = "next"
 SERVICE_PIN = "pin"
@@ -31,3 +40,8 @@ FOLDER_SKIP_SOURCES = (
     "media-source://tts",
     "media-source://camera",
 )
+
+
+def signal_for(entry_id: str) -> str:
+    """Dispatcher signal sent whenever a frame's state changes."""
+    return f"{DOMAIN}_{entry_id}_update"

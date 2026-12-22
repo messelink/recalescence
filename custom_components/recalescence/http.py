@@ -46,7 +46,7 @@ class FrameView(HomeAssistantView):
             return web.Response(status=401, text="unauthorized")
 
         frame = runtime[entry.entry_id]
-        frame.store.async_touch()
+        frame.async_checked_in()
 
         if frame.store.version < 1:
             return web.Response(status=404, text="no image yet")

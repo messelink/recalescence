@@ -8,14 +8,23 @@ import logging
 import os
 import random
 import shutil
+from datetime import timedelta
 from pathlib import Path
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
 from . import render
-from .const import DOMAIN, MAX_CANDIDATES
+from .const import (
+    DOMAIN,
+    MAX_CANDIDATES,
+    NOT_SEEN_INTERVALS,
+    NOT_SEEN_MIN_HOURS,
+    signal_for,
+)
 from .source import Photo, async_fetch_bytes, async_list_images
 from .store import FrameStore
 
@@ -61,9 +70,15 @@ class Frame:
     """One frame: its state store, lock and photo logic."""
 
     def __init__(
-        self, hass: HomeAssistant, frame_id: str, folder: str, store: FrameStore
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        frame_id: str,
+        folder: str,
+        store: FrameStore,
     ) -> None:
         self.hass = hass
+        self.entry_id = entry_id
         self.frame_id = frame_id
         self.folder = folder
         self.store = store
@@ -72,6 +87,66 @@ class Frame:
     @property
     def directory(self) -> Path:
         return frame_dir(self.hass, self.frame_id)
+
+    @callback
+    def async_notify(self) -> None:
+        """Tell the entities that the state changed."""
+        async_dispatcher_send(self.hass, signal_for(self.entry_id))
+
+    @property
+    def issue_id(self) -> str:
+        return f"not_seen_{self.entry_id}"
+
+    def not_seen_threshold(self) -> timedelta:
+        return max(
+            timedelta(hours=NOT_SEEN_MIN_HOURS),
+            timedelta(minutes=NOT_SEEN_INTERVALS * self.store.interval_min),
+        )
+
+    @callback
+    def async_check_seen(self) -> None:
+        """Raise or clear the "frame not seen" repair issue."""
+        entry = self.hass.config_entries.async_get_entry(self.entry_id)
+        last_seen = dt_util.parse_datetime(self.store.last_seen or "")
+        if entry is None or last_seen is None:
+            ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
+            return
+        threshold = self.not_seen_threshold()
+        if dt_util.utcnow() - last_seen > threshold:
+            hours = threshold.total_seconds() / 3600
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                self.issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="not_seen",
+                translation_placeholders={
+                    "name": entry.title,
+                    "hours": f"{hours:g}",
+                },
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
+
+    @callback
+    def async_checked_in(self) -> None:
+        """Record a check-in from the device."""
+        self.store.async_touch()
+        self.async_check_seen()
+        self.async_notify()
+
+    async def async_set_interval(self, minutes: int) -> None:
+        async with self.lock:
+            self.store.interval_min = minutes
+            await self.store.async_save()
+        self.async_check_seen()
+        self.async_notify()
+
+    async def async_read_png(self) -> bytes | None:
+        return await self.hass.async_add_executor_job(
+            _read, self.directory / "current.png"
+        )
 
     async def async_read_bin(self) -> bytes | None:
         return await self.hass.async_add_executor_job(
@@ -92,6 +167,7 @@ class Frame:
         s.rendered_at = dt_util.now().isoformat(timespec="seconds")
         s.sha256 = sha
         await s.async_save()
+        self.async_notify()
 
     async def async_next(self) -> None:
         if not self.folder:
@@ -132,6 +208,7 @@ class Frame:
         async with self.lock:
             self.store.pinned = pinned
             await self.store.async_save()
+        self.async_notify()
 
     async def async_rotate(self) -> None:
         """Daily rotation: skip while pinned."""

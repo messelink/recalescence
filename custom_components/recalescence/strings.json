@@ -4,11 +4,17 @@
       "user": {
         "title": "Add a frame",
         "description": "Give the frame a name. A token for the frame is generated automatically.",
-        "data": { "name": "Frame name" }
+        "data": {
+          "name": "Frame name"
+        }
       }
     },
-    "error": { "invalid_name": "The name must contain letters or digits." },
-    "abort": { "already_configured": "A frame with this name is already configured." }
+    "error": {
+      "invalid_name": "The name must contain letters or digits."
+    },
+    "abort": {
+      "already_configured": "A frame with this name is already configured."
+    }
   },
   "options": {
     "step": {
@@ -34,22 +40,73 @@
       "name": "Next photo",
       "description": "Pick and render a new photo for a frame. This also clears the pin.",
       "fields": {
-        "config_entry_id": { "name": "Frame", "description": "The frame to change." }
+        "config_entry_id": {
+          "name": "Frame",
+          "description": "The frame to change."
+        }
       }
     },
     "pin": {
       "name": "Pin photo",
       "description": "Keep the current photo: the daily rotation is skipped.",
       "fields": {
-        "config_entry_id": { "name": "Frame", "description": "The frame to pin." }
+        "config_entry_id": {
+          "name": "Frame",
+          "description": "The frame to pin."
+        }
       }
     },
     "unpin": {
       "name": "Unpin photo",
       "description": "Allow the daily rotation again.",
       "fields": {
-        "config_entry_id": { "name": "Frame", "description": "The frame to unpin." }
+        "config_entry_id": {
+          "name": "Frame",
+          "description": "The frame to unpin."
+        }
       }
+    }
+  },
+  "entity": {
+    "button": {
+      "next_photo": {
+        "name": "Next photo"
+      }
+    },
+    "image": {
+      "photo": {
+        "name": "Photo"
+      }
+    },
+    "number": {
+      "wake_interval": {
+        "name": "Wake interval"
+      }
+    },
+    "sensor": {
+      "last_check_in": {
+        "name": "Last check-in"
+      },
+      "image_version": {
+        "name": "Image version"
+      },
+      "rendered_at": {
+        "name": "Rendered at"
+      },
+      "photo_name": {
+        "name": "Photo file name"
+      }
+    },
+    "switch": {
+      "pinned": {
+        "name": "Pinned"
+      }
+    }
+  },
+  "issues": {
+    "not_seen": {
+      "title": "{name} has not checked in",
+      "description": "{name} has not checked in for more than {hours} hours. Check that the frame has power, that the battery is charged and that it can reach WiFi. This clears by itself when the frame checks in again."
     }
   }
 }

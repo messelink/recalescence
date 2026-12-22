@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import time
+from datetime import time, timedelta
 
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
@@ -21,6 +23,7 @@ from .const import (
     CONF_ROTATION_TIME,
     DEFAULT_ROTATION_TIME,
     DOMAIN,
+    NOT_SEEN_CHECK_MINUTES,
     SERVICE_NEXT,
     SERVICE_PIN,
     SERVICE_UNPIN,
@@ -29,6 +32,13 @@ from .frame import Frame, async_remove_files
 from .http import FrameView
 from .store import FrameStore
 
+PLATFORMS = [
+    Platform.BUTTON,
+    Platform.IMAGE,
+    Platform.NUMBER,
+    Platform.SENSOR,
+    Platform.SWITCH,
+]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 SERVICE_SCHEMA = vol.Schema({vol.Required(CONF_CONFIG_ENTRY_ID): cv.string})
 
@@ -73,6 +83,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await store.async_load()
     frame = Frame(
         hass,
+        entry.entry_id,
         entry.data[CONF_FRAME_ID],
         entry.options.get(CONF_MEDIA_FOLDER, ""),
         store,
@@ -94,7 +105,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             hass, _rotate, hour=rotation.hour, minute=rotation.minute, second=0
         )
     )
+
+    @callback
+    def _check_seen(_now) -> None:
+        frame.async_check_seen()
+
+    frame.async_check_seen()
+    entry.async_on_unload(
+        async_track_time_interval(
+            hass, _check_seen, timedelta(minutes=NOT_SEEN_CHECK_MINUTES)
+        )
+    )
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
@@ -103,10 +126,14 @@ async def _async_reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
     hass.data[DOMAIN]["entries"].pop(entry.entry_id, None)
+    ir.async_delete_issue(hass, DOMAIN, f"not_seen_{entry.entry_id}")
     return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    ir.async_delete_issue(hass, DOMAIN, f"not_seen_{entry.entry_id}")
     await FrameStore(hass, entry.entry_id).async_remove()
     await async_remove_files(hass, entry.data[CONF_FRAME_ID])
