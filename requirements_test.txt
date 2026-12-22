@@ -1,1 +1,3 @@
 pytest-homeassistant-custom-component==0.13.375
+# habluetooth 10 removed util.recover_adapter, which the plugin 0.13.375 mocks
+habluetooth==9.0.0
